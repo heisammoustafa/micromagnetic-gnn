@@ -23,13 +23,15 @@ from micromagnetic_gnn.checkpoints import DEFAULT_CACHE, load_switching_model
 def _predict(model, loader, scaler, device):
     model.eval()
     preds, targets, graph_ids = [], [], []
+    offset = 0  # batch.batch restarts at 0 in every batch; make graph ids unique
     with torch.no_grad():
         for batch in loader:
             batch = batch.to(device)
             out = model(batch)
             preds.append(out.view(-1).cpu())
             targets.append(batch.y.view(-1).cpu())
-            graph_ids.append(batch.batch.cpu())
+            graph_ids.append(batch.batch.cpu() + offset)
+            offset += batch.num_graphs
     y_pred_scaled = torch.cat(preds).numpy()
     y_true_scaled = torch.cat(targets).numpy()
     gids = torch.cat(graph_ids).numpy()
@@ -42,8 +44,8 @@ def intra_spearman(y_true, y_pred, graph_ids):
     rhos = []
     for gid in np.unique(graph_ids):
         mask = graph_ids == gid
-        if mask.sum() < 2:
-            continue
+        if mask.sum() < 2 or np.ptp(y_true[mask]) == 0 or np.ptp(y_pred[mask]) == 0:
+            continue  # Spearman is undefined for fewer than two grains or constant values
         rhos.append(spearmanr(y_true[mask], y_pred[mask]).statistic)
     return float(np.mean(rhos)), rhos
 

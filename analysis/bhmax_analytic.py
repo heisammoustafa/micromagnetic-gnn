@@ -13,13 +13,19 @@ features.
 
 Run from the repo root::
 
-    python analysis/bhmax_analytic.py
+    python analysis/bhmax_analytic.py            # (BH)*max, f_mag = 1
+    python analysis/bhmax_analytic.py --magnet   # (BH)max of the magnet, paper figure
+
+With ``--magnet`` the cache ``magnet/data_cache.pkl`` of analysis/make_magnet_cache.py is
+read and <cos theta> is normalised by the domain volume instead of the grain volume, which
+includes the factor f_mag: BHmax = (f_mag J_s <cos theta>_V)^2 / (4 mu0).
 """
 
 from __future__ import annotations
 
 import pickle
 import re
+import sys
 from pathlib import Path
 
 import matplotlib
@@ -34,7 +40,9 @@ from micromagnetic_gnn.plotstyle import C_ACCENT, C_REF, INK_2, STYLE, width, fi
 from micromagnetic_gnn.data_pipeline import NODE_FEATURE_MAP, _extract_node_features
 
 HERE = figure_dir()
-CACHE = Path("data_cache.pkl")
+MAGNET = "--magnet" in sys.argv[1:]
+CACHE = Path("magnet/data_cache.pkl") if MAGNET else Path("data_cache.pkl")
+STEM = "bhmax_analytic_magnet" if MAGNET else "bhmax_analytic"
 
 JS = 1.61                      # T, saturation polarisation of Nd2Fe14B
 MU0 = 4e-7 * np.pi
@@ -77,7 +85,7 @@ def collect():
             continue
         cos = np.abs(ea[:, 2]) / np.linalg.norm(ea, axis=1)
         m = re.search(r"AR=([0-9.]+)", gs.params["folder"])
-        rows.append((float(gs.params["bhmax"]), (V * cos).sum() / V.sum(),
+        rows.append((float(gs.params["bhmax"]), (V * cos).sum() / (gs.params["size_x"] ** 3 if MAGNET else V.sum()),
                      gs.params["no_grains"], gs.params["size_x"],
                      float(m.group(1)) if m else np.nan))
     return np.array(rows)
@@ -108,8 +116,9 @@ def main():
     ax.text(lim[0] + 6, BH_FULL / 1e3 - 11, "max. theoretical limit",
             color=C_ACCENT, ha="left", va="top")
     ax.set_xlim(lim); ax.set_ylim(lim)
-    ax.set_xticks([200, 300, 400, 500])
-    ax.set_yticks([200, 300, 400, 500])
+    ticks = [100, 200, 300, 400, 500] if MAGNET else [200, 300, 400, 500]
+    ax.set_xticks(ticks)
+    ax.set_yticks(ticks)
     ax.set_xlabel(r"analytical calculation   (kJ/m$^3$)")
     ax.set_ylabel(r"simulated $(BH)_\mathrm{max}$   (kJ/m$^3$)")
     ax.text(0.95, 0.26, f"$R^2$ = {r2:.4f}",
@@ -126,10 +135,10 @@ def main():
 
     fig.tight_layout()
     for ext in (".pdf", ".png"):
-        fig.savefig(HERE / f"bhmax_analytic{ext}", bbox_inches="tight",
+        fig.savefig(HERE / f"{STEM}{ext}", bbox_inches="tight",
                     facecolor="white")
     plt.close(fig)
-    print(f"  saved {HERE / 'bhmax_analytic'}.pdf (+ .png)")
+    print(f"  saved {HERE / STEM}.pdf (+ .png)")
 
 
 if __name__ == "__main__":

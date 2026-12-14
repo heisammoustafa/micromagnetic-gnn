@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use this software, please cite the paper below and this software record."
 type: software
 title: "Micromagnetic GNN: code for Graph Neural Networks for Explainable and Uncertainty-Aware Design of Permanent-Magnet Microstructures"
-version: 1.0.1
+version: 1.0.2
 doi: "10.5281/zenodo.24367671"
 license: MIT
 repository-code: "https://github.com/heisammoustafa/micromagnetic-gnn"
@@ -51,7 +51,7 @@ authors:
 references:
   - type: data
     title: "Data and figures for: Graph Neural Networks for Explainable and Uncertainty-Aware Design of Permanent-Magnet Microstructures"
-    doi: "10.5281/zenodo.22703510"
+    doi: "10.5281/zenodo.25201686"
     year: 2026
     publisher:
       name: Zenodo

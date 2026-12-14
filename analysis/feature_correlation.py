@@ -29,6 +29,11 @@ Run from the repo root::
     python analysis/feature_correlation.py --replot   # plot from saved matrices
 
 The matrices are saved to ``analysis/feature_corr_values/`` (.npz and .csv).
+
+With ``--magnet`` the cache ``magnet/data_cache.pkl`` of analysis/make_magnet_cache.py is
+read, so the BHmax label is the value of the magnet; figure names get the suffix
+``_magnet`` and the matrices go to ``analysis/feature_corr_values_magnet/``. The paper
+shows the graph-level figure of this run.
 """
 
 from __future__ import annotations
@@ -53,8 +58,10 @@ from micromagnetic_gnn.data_pipeline import (
 from micromagnetic_gnn.plotstyle import figure_dir
 
 HERE = figure_dir()
-CACHE = Path("data_cache.pkl")
-VALUES = Path(__file__).resolve().parent / "feature_corr_values"  # saved matrices
+MAGNET = "--magnet" in sys.argv[1:]
+SUFFIX = "_magnet" if MAGNET else ""
+CACHE = Path("magnet/data_cache.pkl") if MAGNET else Path("data_cache.pkl")
+VALUES = Path(__file__).resolve().parent / f"feature_corr_values{SUFFIX}"  # saved matrices
 RNG = np.random.default_rng(0)
 MAX_SAMPLES = 300_000  # subsample cap for pooled node/edge tables
 MIN_GRAINS = 50        # a within-structure rank correlation needs enough grains
@@ -150,6 +157,7 @@ def graph_matrix(structures) -> np.ndarray:
 
 
 def heatmap(mat, cols, out_name, level, cbar_label=r"Spearman $\rho$"):
+    out_name += SUFFIX
     n = len(cols)
     W = FIG_W[level]
     left, right, bottom, top = 0.55, 0.98, 0.55, 0.08   # in

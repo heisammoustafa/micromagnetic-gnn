@@ -23,8 +23,16 @@ it) has to sit next to this script.
 EOF
     exit 1
 fi
+if [ ! -f structures_overview.csv ]; then
+    echo "structures_overview.csv not found in the repository root; download it from the data record." >&2
+    exit 1
+fi
 
 run() { echo; echo ">>> $PY $*"; "$PY" "$@"; }
+
+# --- data sets (Fig. 2) and the cache with the magnet (BH)max ----------------------------
+run analysis/dataset_sets.py
+run analysis/make_magnet_cache.py
 
 SALIENCY_FLAGS=()
 if [ "${QUICK:-0}" = "1" ]; then SALIENCY_FLAGS+=(--no-opt); fi
@@ -34,13 +42,15 @@ if [ "${QUICK:-0}" = "1" ]; then SALIENCY_FLAGS+=(--no-opt); fi
 # results/coercivity.tar, is a different model and gives other numbers.
 run analysis/edge_model_figures.py --member 15
 
-# --- BHmax analytical formula ------------------------------------------------------------
+# --- BHmax of the magnet: GNN output times f_mag^2, metrics table, analytical formula ----
+run analysis/bhmax_magnet_figures.py
+run analysis/bhmax_analytic.py --magnet
 run analysis/bhmax_analytic.py
 run analysis/bhmax_analytic_vs_gnn.py
 
 # --- coercivity: uncertainty quantification ---------------------------------------------
 run analysis/parity_comparison_coercivity.py
-run analysis/calibration_coercivity.py
+run analysis/calibration_compact.py
 run analysis/ensemble_coercivity.py
 run analysis/uncertainty_decomposition_coercivity.py
 
@@ -51,16 +61,19 @@ run analysis/switching_field_drivers.py
 
 # --- feature correlations and saliency --------------------------------------------------
 run analysis/feature_correlation.py
+run analysis/feature_correlation.py --magnet
 run analysis/saliency_figures.py --target bhmax ${SALIENCY_FLAGS[@]+"${SALIENCY_FLAGS[@]}"}
 # coercivity saliency of the paper: ensemble member 15 (the default, results/coercivity.tar, differs)
 run analysis/saliency_figures.py --target coercivity --member 15 ${SALIENCY_FLAGS[@]+"${SALIENCY_FLAGS[@]}"}
 run analysis/saliency_figures.py --target switching ${SALIENCY_FLAGS[@]+"${SALIENCY_FLAGS[@]}"}
+if [ "${QUICK:-0}" != "1" ]; then  # needs the scores with optimized easy axes
+    run analysis/saliency_top4.py --target bhmax
+    run analysis/saliency_top4.py --target coercivity
+fi
 
 cat <<'EOF'
 
 Done. Not produced by this script:
-  * graph_fig_a/b/c (+ graph_fig_all): static illustrations shipped in the data record.
-  * bhmax_saliency_map.pdf, bhmax_saliency_map_opt.pdf: run
-    bhmax_prediction/feature_importance.ipynb (needs Jupyter with ipympl and a CUDA GPU).
-  * parity_comparison_paper.pdf: needs the macro-grain data, which is not part of this release.
+  * gnn_overview, graph_fig_all, edge_features_voronoi: illustrations shipped in the data record.
+  * parity_comparison_paper_ensemble.pdf: needs the macro-grain data, which is not part of this release.
 EOF

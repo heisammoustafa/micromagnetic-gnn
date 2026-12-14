@@ -17,7 +17,7 @@ gradient-based explanations.
 |---|---|
 | Paper | journal TBD; the DOI will be added once the paper is published |
 | Code (this repository) | GitHub release, archived on Zenodo: [10.5281/zenodo.24367671](https://doi.org/10.5281/zenodo.24367671) (all versions) |
-| Data and figures | Zenodo: [10.5281/zenodo.22703510](https://doi.org/10.5281/zenodo.22703510) |
+| Data and figures | Zenodo: [10.5281/zenodo.25201686](https://doi.org/10.5281/zenodo.25201686) |
 
 The trained checkpoints used in the paper are part of this repository (`results/`,
 about 7 MB). The training data (1612 simulated microstructures), the raw
@@ -45,10 +45,14 @@ simulation labels, from the working directory. It is not in this repository;
 download it from the data record and check it:
 
 ```bash
-curl -L -o data_cache.pkl "https://zenodo.org/records/22703510/files/data_cache.pkl?download=1"
-curl -L -o data_cache.pkl.sha256 "https://zenodo.org/records/22703510/files/data_cache.pkl.sha256?download=1"
+curl -L -o data_cache.pkl "https://zenodo.org/records/25201686/files/data_cache.pkl?download=1"
+curl -L -o data_cache.pkl.sha256 "https://zenodo.org/records/25201686/files/data_cache.pkl.sha256?download=1"
 sha256sum -c data_cache.pkl.sha256
+curl -L -o structures_overview.csv "https://zenodo.org/records/25201686/files/structures_overview.csv?download=1"
 ```
+
+`structures_overview.csv` holds one row per structure, with the magnetic volume
+fraction f_mag and the energy product of the magnet. Only the (BH)max figures need it.
 
 `data_cache.pkl` is a Python pickle of a list of `micromagnetic_gnn.grain_structure.GrainStructure`
 objects, so loading it requires this package to be installed. Only unpickle a file
@@ -66,29 +70,34 @@ bash reproduce_figures.sh           # everything, figures go to figures/
 QUICK=1 bash reproduce_figures.sh   # without the slow easy-axis optimisation in the saliency figures
 ```
 
-The script needs `data_cache.pkl` in the repository root and runs these scripts:
+The script needs `data_cache.pkl` and `structures_overview.csv` (both from the data
+record) in the repository root and runs these scripts:
 
-| Figure (file in `figures/`) | Script |
+| Figure of the paper (file in `figures/`) | Script |
 |---|---|
-| `bhmax_prediction`, `bhmax_gen` | `analysis/edge_model_figures.py --target bhmax` (MC dropout mean, 20 passes) |
-| `coercivity_prediction`, `coercivity_gen` | `analysis/edge_model_figures.py --target coercivity --member 15` |
-| `bhmax_analytic` | `analysis/bhmax_analytic.py` |
+| `dataset_sets` | `analysis/dataset_sets.py` |
+| `coercivity_prediction` | `analysis/edge_model_figures.py --member 15` (MC dropout mean, 20 passes) |
+| `bhmax_prediction_magnet`, `bhmax_gen_magnet` | `analysis/bhmax_magnet_figures.py` (GNN output times f_mag², MC dropout mean, 30 passes) |
+| `bhmax_analytic_magnet` | `analysis/bhmax_analytic.py --magnet` |
 | `parity_comparison` | `analysis/parity_comparison_coercivity.py` |
-| `calibration_test`, `calibration_ext` | `analysis/calibration_coercivity.py` |
-| `calibration_ens_test`, `calibration_ens_ext`, `uncertainty_ens_ext` | `analysis/ensemble_coercivity.py` |
+| `calibration_compact` | `analysis/calibration_compact.py` |
+| `uncertainty_ens_ext` | `analysis/ensemble_coercivity.py` |
 | `uncertainty_ext` | `analysis/uncertainty_decomposition_coercivity.py` |
 | `switching_parity` | `analysis/parity_comparison_switching.py` |
-| `feature_corr_node_spearman`, `feature_corr_edge_spearman`, `feature_corr_graph_spearman` | `analysis/feature_correlation.py` |
-| `bhmax_saliency_score`, `bhmax_saliency_score_opt` | `analysis/saliency_figures.py --target bhmax` |
-| `coercivity_saliency_score`, `coercivity_saliency_score_opt` | `analysis/saliency_figures.py --target coercivity --member 15` |
-| `switching_saliency_score` | `analysis/saliency_figures.py --target switching` |
-| `bhmax_saliency_map`, `bhmax_saliency_map_opt` | `bhmax_prediction/feature_importance.ipynb` (needs a CUDA GPU and `pip install jupyterlab ipympl`, which `environment.yml` does not include; writes next to the notebook) |
-| `graph_fig_a_tessellation`, `graph_fig_b_exploded_graph`, `graph_fig_c_graph_only`, `graph_fig_all` | static illustrations, in the data record |
-| `parity_comparison_paper` | not reproducible from this release: needs macro-grain simulations that are not included |
+| `feature_corr_node_spearman`, `feature_corr_edge_spearman` | `analysis/feature_correlation.py` |
+| `feature_corr_graph_spearman_magnet` | `analysis/feature_correlation.py --magnet` |
+| `bhmax_saliency_top4` | `analysis/saliency_figures.py --target bhmax`, then `analysis/saliency_top4.py --target bhmax` |
+| `coercivity_saliency_top4` | `analysis/saliency_figures.py --target coercivity --member 15`, then `analysis/saliency_top4.py --target coercivity` |
+| `gnn_overview`, `graph_fig_all`, `edge_features_voronoi` | illustrations, in the data record |
+| `parity_comparison_paper_ensemble` | not reproducible from this release: needs macro-grain simulations that are not included |
 
-The outputs stored inside `bhmax_prediction/feature_importance.ipynb` come from an
-earlier run and do not match the published saliency maps; re-running the notebook
-writes new versions of the two figures next to it.
+**Energy product.** The GNN predicts $(BH)^*_\mathrm{max}$, the value for f_mag = 1
+(`params["bhmax"]` in `data_cache.pkl`). The paper reports the magnet value, the GNN
+output times f_mag², where f_mag is the volume fraction of the magnetic grains.
+`analysis/make_magnet_cache.py` writes `magnet/data_cache.pkl`, a copy of the cache
+with the magnet value as label, from `structures_overview.csv`; the `--magnet` runs and
+`bhmax_magnet_figures.py` read it. `bhmax_magnet_figures.py` also prints the numbers of
+the (BH)max metrics table.
 
 Some numbers of the paper are printed rather than plotted:
 `analysis/bhmax_analytic_vs_gnn.py` (analytical formula against the GNN),
@@ -98,8 +107,10 @@ structure) and `analysis/switching_field_drivers.py`.
 `analysis/` also holds further scripts (`infer_coercivity.py`,
 `coercivity_baseline.py`, `node_level_analysis.py`, `shape_features.py`,
 `graph_structure.py`, `nucleation_site.py`, `avalanche_percolation.py`,
-`bhmax_loops.py`, `plot_hys.py`, `plot_volume_vs_edge_length.py`) that are not
-needed for the figures above.
+`bhmax_loops.py`, `plot_hys.py`, `plot_volume_vs_edge_length.py`,
+`calibration_coercivity.py`) that are not needed for the figures above. Some
+scripts above also write figures that the paper no longer shows, for example
+`bhmax_prediction` and the single saliency bar charts.
 
 **Randomness.** The data split is fixed (`SPLIT_SEED = 42`). The Monte Carlo
 dropout passes are not seeded, so regenerated figures and metrics agree with the

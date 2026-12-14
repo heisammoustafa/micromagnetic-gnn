@@ -117,7 +117,7 @@ def main() -> int:
             vals += [y_true.min(), y_true.max(),
                      (y_mean - y_std).min(), (y_mean + y_std).max()]
         lo, hi = float(np.min(vals)), float(np.max(vals))
-        pad = 0.03 * (hi - lo)
+        pad = 0.06 * (hi - lo)
         lims[name] = (lo - pad, hi + pad)
 
     method_titles = {"mcd": "MC Dropout", "ens": "Deep Ensemble"}
